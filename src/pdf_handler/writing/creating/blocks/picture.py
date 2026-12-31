@@ -15,7 +15,8 @@ class Picture:
     Attributes
     ----------
     image : Path | Image.Image
-        File, or the image itself. JPEG files are taken over without loss.
+        File, or the image itself. JPEG files are taken over without loss, and
+        of a file with several images the first is shown.
     width_share : float
         Width as a part of the space between the margins, in ``(0, 1]``. An image that would be
         higher than the page is made smaller.

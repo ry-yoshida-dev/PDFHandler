@@ -20,11 +20,14 @@ def images_to_pdf(images: Sequence[Path | Image.Image], dots_per_inch: float) ->
     """
     Make a PDF file with one page for each image, such as scans.
 
+    A TIFF file with several pages gives all of them.
+
     Parameters
     ----------
     images : Sequence[Path | Image.Image]
         At least one file or image. JPEG files are taken over as they are, and others
-        are compressed without loss. Transparent areas show the white of the page.
+        are compressed without loss, in colors of 8 bits. Transparent areas show the white of
+        the page.
     dots_per_inch : float
         Resolution of the images, positive, which sets the size of the pages.
 
@@ -36,7 +39,8 @@ def images_to_pdf(images: Sequence[Path | Image.Image], dots_per_inch: float) ->
     Raises
     ------
     ValueError
-        If there is no image, or the resolution is not positive.
+        If there is no image, the resolution is not positive, or the colors of an image have no
+        defined range.
     FileNotFoundError
         If an image does not exist.
     """
@@ -53,10 +57,10 @@ def _draw_pages(
     canvas: DrawingCanvas, images: Sequence[Path | Image.Image], dots_per_inch: float
 ) -> None:
     for image in images:
-        content = ImageContent.load(image)
-        width = content.width / dots_per_inch * POINTS_PER_INCH
-        height = content.height / dots_per_inch * POINTS_PER_INCH
-        canvas.setPageSize((width, height))
-        canvas.drawImage(ImageReader(content.source), 0.0, 0.0, width, height, mask="auto")
-        canvas.showPage()
+        for content in ImageContent.load_pages(image):
+            width = content.width / dots_per_inch * POINTS_PER_INCH
+            height = content.height / dots_per_inch * POINTS_PER_INCH
+            canvas.setPageSize((width, height))
+            canvas.drawImage(ImageReader(content.source), 0.0, 0.0, width, height, mask="auto")
+            canvas.showPage()
     canvas.save()
