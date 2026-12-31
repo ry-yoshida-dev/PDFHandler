@@ -1,0 +1,19 @@
+# pdf_handler
+
+## Overview
+
+PDF files with typed results: reading, rendering and assembly.
+
+## Components
+
+| Component | Description |
+|---|---|
+| [reading/](reading/README.md) | Opens files and gives their pages. |
+| [text/](text/README.md) | Characters, and how they are grouped into lines. |
+| [rendering/](rendering/README.md) | How pages are drawn. |
+| [assembly/](assembly/README.md) | Makes files from pages of others. |
+| [metadata/](metadata/README.md) | Title, author and dates of a document. |
+| [outline/](outline/README.md) | Entries of the outline. |
+| [geometry/](geometry/README.md) | Positions, sizes and rotations on a page. |
+| [errors/](errors/README.md) | What goes wrong when a file is opened. |
+| [pdfium/](pdfium/README.md) | The only part that calls PDFium, whose Python binding has no types. |

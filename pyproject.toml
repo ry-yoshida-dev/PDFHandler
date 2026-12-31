@@ -1,0 +1,77 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pdf-handler"
+version = "0.1.0"
+description = "Typed reading, rendering and assembly of PDF files: text with positions, images, page extraction, merging and encryption."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "ry-yoshida" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pikepdf>=10.19",
+    "pillow>=11.0",
+    "pypdfium2>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/ry-yoshida-dev/PDFHandler"
+"Bug Tracker" = "https://github.com/ry-yoshida-dev/PDFHandler/issues"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.39",
+    "mypy>=2.4",
+    "pytest>=9.0",
+    "reportlab>=4.4",
+    "ruff>=0.17",
+    "types-reportlab>=4.4",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+pdf_handler = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]
+
+[tool.mypy]
+files = ["src", "tests"]
+strict = true
+python_version = "3.12"
+
+[tool.basedpyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Only public classes, methods, and functions need docstrings, and multi-line ones are the local style.
+ignore = ["D100", "D104", "D105", "D107", "D200", "D203", "D212", "D213"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
