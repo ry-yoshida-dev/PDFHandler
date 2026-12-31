@@ -12,6 +12,7 @@ PDF files with typed results: reading, rendering and assembly.
 | [text/](text/README.md) | Characters, and how they are grouped into lines. |
 | [table/](table/README.md) | Finds tables by the lines between their cells. |
 | [rendering/](rendering/README.md) | How pages are drawn. |
+| [creation/](creation/README.md) | Makes new documents from text, images and tables. |
 | [assembly/](assembly/README.md) | Makes files from pages of others. |
 | [text_layer/](text_layer/README.md) | Puts recognized text over scanned pages, unseen but searchable. |
 | [editing/](editing/README.md) | Opens files with pikepdf for taking them apart or changing them. |

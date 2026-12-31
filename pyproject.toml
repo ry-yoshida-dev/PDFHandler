@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pdf-handler"
 version = "0.1.0"
-description = "Typed reading, rendering and assembly of PDF files: text with positions, images, merging, encryption and searchable scans."
+description = "Typed reading, rendering, assembly and creation of PDF files: text with positions, tables, images, merging, encryption and searchable scans."
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
@@ -22,6 +22,7 @@ dependencies = [
     "pikepdf>=10.19",
     "pillow>=11.0",
     "pypdfium2>=5.0",
+    "reportlab>=4.4",
 ]
 
 [project.urls]
@@ -33,7 +34,6 @@ dev = [
     "basedpyright>=1.39",
     "mypy>=2.4",
     "pytest>=9.0",
-    "reportlab>=4.4",
     "ruff>=0.17",
     "types-reportlab>=4.4",
 ]

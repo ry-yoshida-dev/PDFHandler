@@ -7,7 +7,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-24T06:11:39.92567Z"
+exclude-newer = "2026-12-24T07:33:42.993942Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -554,6 +554,7 @@ dependencies = [
     { name = "pikepdf" },
     { name = "pillow" },
     { name = "pypdfium2" },
+    { name = "reportlab" },
 ]
 
 [package.dev-dependencies]
@@ -561,7 +562,6 @@ dev = [
     { name = "basedpyright" },
     { name = "mypy" },
     { name = "pytest" },
-    { name = "reportlab" },
     { name = "ruff" },
     { name = "types-reportlab" },
 ]
@@ -571,6 +571,7 @@ requires-dist = [
     { name = "pikepdf", specifier = ">=10.19" },
     { name = "pillow", specifier = ">=11.0" },
     { name = "pypdfium2", specifier = ">=5.0" },
+    { name = "reportlab", specifier = ">=4.4" },
 ]
 
 [package.metadata.requires-dev]
@@ -578,7 +579,6 @@ dev = [
     { name = "basedpyright", specifier = ">=1.39" },
     { name = "mypy", specifier = ">=2.4" },
     { name = "pytest", specifier = ">=9.0" },
-    { name = "reportlab", specifier = ">=4.4" },
     { name = "ruff", specifier = ">=0.17" },
     { name = "types-reportlab", specifier = ">=4.4" },
 ]

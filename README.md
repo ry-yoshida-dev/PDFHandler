@@ -2,17 +2,19 @@
 
 ## Overview
 
-Typed reading, rendering and assembly of PDF files.
+Typed reading, rendering, assembly and creation of PDF files.
 
 | Task | What it covers |
 |---|---|
 | Read | Lines and characters with positions and fonts, vertical Japanese text, tables with drawn lines, images, metadata, outline |
 | Draw | Pages as Pillow images in any resolution |
 | Make searchable | Invisible text over scanned pages, horizontal, vertical or tilted |
+| Create | Headings, paragraphs, images and tables over as many pages as needed, or one page for each image |
 | Assemble | Merging, splitting, extracting, reordering and rotating pages, metadata, outline, encryption |
 
 Positions are in points of 1/72 inch from the upper left corner of the page as it is shown, so
-cropped and rotated pages need no extra handling. Recognizing the text of scanned pages is left
+cropped and rotated pages need no extra handling. Tables whose columns are only set apart by blank space are
+not divided into cells. Recognizing the text of scanned pages is left
 to other packages, such as [OCR](https://github.com/ry-yoshida-dev/OCR).
 
 See [src/pdf_handler/](src/pdf_handler/README.md) for the code.
@@ -55,6 +57,23 @@ assembler.save(
 )
 ```
 
+New documents are made of blocks. The font must be a TrueType file with every character used,
+which for Japanese text means a Japanese one; headings become the outline.
+
+```python
+from pdf_handler import DocumentComposer, FontFile, Heading, PageLayout, Paragraph, TextTable
+
+composer = DocumentComposer(FontFile(Path("font.ttf")), PageLayout(is_numbered=True))
+content = composer.compose(
+    [
+        Heading("Results"),
+        Paragraph("All values lie in the normal range."),
+        TextTable((("Quantity", "Value"), ("Temperature", "23.5"))),
+    ]
+)
+Path("results.pdf").write_bytes(content)
+```
+
 A scanned file becomes searchable with the text a recognition program found:
 
 ```python
@@ -83,5 +102,5 @@ most Linux servers; installing one, such as Noto Sans CJK, helps.
 
 ## License
 
-MIT. The libraries it uses are pypdfium2 (Apache-2.0 or BSD-3-Clause), pikepdf (MPL-2.0) and
-Pillow (MIT-CMU).
+MIT. The libraries it uses are pypdfium2 (Apache-2.0 or BSD-3-Clause), pikepdf (MPL-2.0),
+Pillow (MIT-CMU) and reportlab (BSD).

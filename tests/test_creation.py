@@ -1,0 +1,144 @@
+from pathlib import Path
+
+import pytest
+import reportlab
+from PIL import ExifTags, Image
+
+from pdf_handler import (
+    DocumentComposer,
+    DocumentMetadata,
+    FontFile,
+    Heading,
+    OutlineEntry,
+    PageBreak,
+    PageLayout,
+    PaperSize,
+    Paragraph,
+    PDFDocument,
+    Picture,
+    TextTable,
+    Typography,
+    images_to_pdf,
+)
+
+FONT = FontFile(Path(reportlab.__file__).parent / "fonts" / "Vera.ttf")
+
+
+def test_document_can_be_read_back() -> None:
+    metadata = DocumentMetadata(title="Report", author="Someone")
+    composer = DocumentComposer(FONT, PageLayout(is_numbered=True), metadata=metadata)
+    content = composer.compose(
+        [
+            Heading("Results"),
+            Paragraph("Less < more & <b>plain</b>\nsecond line"),
+            Heading("Details", 2),
+            TextTable((("Name", "Value"), ("a", "1"), ("b", "")), (3.0, 1.0)),
+            PageBreak(),
+            Heading("Appendix"),
+            Picture(Image.new("RGB", (40, 20), (0, 0, 255)), 0.5),
+        ]
+    )
+    with PDFDocument(content) as document:
+        assert document.metadata == metadata
+        assert document.outline == (
+            OutlineEntry("Results", 0, (OutlineEntry("Details", 0),)),
+            OutlineEntry("Appendix", 1),
+        )
+        first, second = document
+        lines = [line.text for line in first.lines()]
+        assert lines[:3] == ["Results", "Less < more & <b>plain</b>", "second line"]
+        assert lines[-1] == "1"
+        assert first.lines()[-1].rectangle.top > first.size.height - PageLayout().margin_points
+        (table,) = first.tables()
+        assert table.texts() == [["Name", "Value"], ["a", "1"], ["b", ""]]
+        (picture,) = second.images()
+        space = second.size.width - 2 * PageLayout().margin_points
+        assert picture.rectangle.width == pytest.approx(space / 2, rel=0.01)
+        assert picture.rectangle.height == pytest.approx(space / 4, rel=0.01)
+
+
+def test_long_content_flows_over_pages() -> None:
+    layout = PageLayout(PaperSize.A5, is_landscape=True)
+    rows = (("Number", "Square"), *((str(n), str(n * n)) for n in range(60)))
+    content = DocumentComposer(FONT, layout).compose([Paragraph("word " * 800), TextTable(rows)])
+    with PDFDocument(content) as document:
+        assert len(document) > 3
+        size = document.page(0).size
+        assert (size.width, size.height) == pytest.approx((595.3, 419.5), abs=0.1)
+        assert document.page(len(document) - 1).tables()[0].texts()[0] == ["Number", "Square"]
+
+
+def test_high_picture_fits_on_a_page() -> None:
+    content = DocumentComposer(FONT).compose([Picture(Image.new("L", (10, 1000)))])
+    with PDFDocument(content) as document:
+        assert len(document) == 1
+
+
+def test_unusable_input(tmp_path: Path) -> None:
+    composer = DocumentComposer(FONT)
+    with pytest.raises(ValueError, match="lacks these characters: 語"):
+        composer.compose([Paragraph("a 語")])
+    with pytest.raises(ValueError, match="at least one"):
+        composer.compose([])
+    with pytest.raises(ValueError, match="does not fit"):
+        composer.compose([TextTable((("line\n" * 200,),))])
+    with pytest.raises(FileNotFoundError):
+        composer.compose([Picture(tmp_path / "missing.png")])
+    with pytest.raises(FileNotFoundError):
+        DocumentComposer(FontFile(tmp_path / "missing.ttf")).compose([PageBreak()])
+    broken = tmp_path / "broken.ttf"
+    broken.write_bytes(b"no font at all")
+    with pytest.raises(ValueError, match="TrueType"):
+        DocumentComposer(FontFile(broken)).compose([PageBreak()])
+
+
+def test_invalid_blocks_and_settings() -> None:
+    with pytest.raises(ValueError, match="blank"):
+        Heading(" ")
+    with pytest.raises(ValueError, match="level"):
+        Heading("a", 0)
+    with pytest.raises(ValueError, match="same length"):
+        TextTable((("a", "b"), ("c",)))
+    with pytest.raises(ValueError, match="column_shares"):
+        TextTable((("a", "b"),), (1.0,))
+    with pytest.raises(ValueError, match="width_share"):
+        Picture(Path("a.png"), 1.5)
+    with pytest.raises(ValueError, match="margin"):
+        PageLayout(margin=200.0)
+    with pytest.raises(ValueError, match="font_size"):
+        Typography(0.0)
+
+
+def test_images_become_pages(tmp_path: Path) -> None:
+    path = tmp_path / "scan.png"
+    noise = Image.effect_noise((60, 40), 80.0).convert("RGB")
+    noise.save(path)
+    content = images_to_pdf([path, noise.rotate(90, expand=True)], 144.0)
+    with PDFDocument(content) as document:
+        first, second = document
+        assert (first.size.width, first.size.height) == pytest.approx((30.0, 20.0))
+        assert (second.size.width, second.size.height) == pytest.approx((20.0, 30.0))
+        (image,) = first.images()
+        assert image.image.convert("RGB").tobytes() == noise.tobytes()
+    with pytest.raises(ValueError, match="at least one"):
+        images_to_pdf([], 144.0)
+    with pytest.raises(ValueError, match="dots_per_inch"):
+        images_to_pdf([path], 0.0)
+    with pytest.raises(FileNotFoundError):
+        images_to_pdf([tmp_path / "missing.png"], 144.0)
+
+
+def test_photos_stand_upright_and_transparency_is_white(tmp_path: Path) -> None:
+    photo = tmp_path / "photo.jpg"
+    orientation = Image.Exif()
+    orientation[ExifTags.Base.Orientation] = 6
+    Image.new("RGB", (60, 40)).save(photo, exif=orientation)
+    clear = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+    with PDFDocument(images_to_pdf([photo, clear], 72.0)) as document:
+        size = document.page(0).size
+        assert (size.width, size.height) == (40.0, 60.0)
+        assert document.page(1).render().getpixel((10, 10)) == (255, 255, 255)
+    content = DocumentComposer(FONT).compose([Picture(photo), Picture(clear)])
+    with PDFDocument(content) as document:
+        area = document.page(0).images()[0].rectangle
+        assert area.width / area.height == pytest.approx(2 / 3)
