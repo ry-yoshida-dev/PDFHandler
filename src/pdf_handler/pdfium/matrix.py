@@ -11,3 +11,7 @@ class PdfiumMatrix(Protocol):
     ) -> tuple[float, float, float, float]:
         """Transform a rectangle and get its bounds."""
         ...
+
+    def on_point(self, x: float, y: float) -> tuple[float, float]:
+        """Transform a point."""
+        ...

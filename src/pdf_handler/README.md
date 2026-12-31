@@ -10,6 +10,7 @@ PDF files with typed results: reading, rendering and assembly.
 |---|---|
 | [reading/](reading/README.md) | Opens files and gives their pages. |
 | [text/](text/README.md) | Characters, and how they are grouped into lines. |
+| [table/](table/README.md) | Finds tables by the lines between their cells. |
 | [rendering/](rendering/README.md) | How pages are drawn. |
 | [assembly/](assembly/README.md) | Makes files from pages of others. |
 | [text_layer/](text_layer/README.md) | Puts recognized text over scanned pages, unseen but searchable. |

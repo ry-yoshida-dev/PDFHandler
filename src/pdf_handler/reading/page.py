@@ -5,6 +5,7 @@ from PIL import Image
 from ..geometry import PageFrame, PageRotation, PageSize
 from ..pdfium import PDFIUM, PdfiumPage, PdfiumPageObject
 from ..rendering import RenderingSettings
+from ..table import Table, TableFinder
 from ..text import TextLine, TextLineBuilder, read_characters, with_columns_from_right
 from .embedded_image import EmbeddedImage
 from .frame import read_frame
@@ -97,6 +98,24 @@ class PDFPage:
             The lines, separated by line breaks.
         """
         return "\n".join(line.text for line in self.lines(builder))
+
+    def tables(self, finder: TableFinder | None = None) -> tuple[Table, ...]:
+        """
+        Read the tables whose cells are divided by lines.
+
+        Parameters
+        ----------
+        finder : TableFinder | None
+            How tables are found. ``None`` takes the default.
+
+        Returns
+        -------
+        tuple[Table, ...]
+            Tables from top to bottom. Their text is also part of :meth:`lines`.
+        """
+        characters = list(read_characters(self._page.get_textpage(), self._frame))
+        paths = self._page.get_objects([PDFIUM.raw.FPDF_PAGEOBJ_PATH])
+        return (finder or TableFinder()).find(paths, self._frame, characters)
 
     def images(self) -> tuple[EmbeddedImage, ...]:
         """

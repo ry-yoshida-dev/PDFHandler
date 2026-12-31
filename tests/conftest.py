@@ -114,3 +114,50 @@ def _form(value: str) -> bytes:
     canvas.showPage()
     canvas.save()
     return buffer.getvalue()
+
+
+@pytest.fixture(scope="session", params=[False, True], ids=["drawn", "filled"])
+def tables(request: pytest.FixtureRequest) -> bytes:
+    """One page with a table of merged cells, a lone frame, and a second table."""
+    buffer = io.BytesIO()
+    canvas = Canvas(buffer, pagesize=PAGE_SIZE)
+    canvas.setFont("Helvetica", 10)
+
+    def rule(x: float, y: float, next_x: float, next_y: float) -> None:
+        if request.param:
+            canvas.rect(x, y, max(next_x - x, 0.8), max(next_y - y, 0.8), stroke=0, fill=1)
+        else:
+            canvas.line(x, y, next_x, next_y)
+
+    # Three rows and three columns; the first row spans two, the last column two rows.
+    for y in (560, 500):
+        rule(50, y, 350, y)
+    rule(50, 540, 350, 540)
+    rule(50, 520, 250, 520)
+    for x in (50, 350):
+        rule(x, 500, x, 560)
+    rule(150, 500, 150, 540)
+    rule(250, 500, 250, 560)
+    for text, x, y in [
+        ("Name and unit", 60, 546),
+        ("Price", 260, 546),
+        ("Apple", 60, 526),
+        ("kg", 160, 526),
+        ("100", 260, 516),
+        ("Two words", 60, 506),
+    ]:
+        canvas.drawString(x, y, text)
+    for y in (400, 440):
+        rule(50, y, 150, y)
+    for x in (50, 150):
+        rule(x, 400, x, 440)
+    canvas.drawString(60, 420, "Only a frame")
+    for y in (300, 320):
+        rule(50, y, 150, y)
+    for x in (50, 100, 150):
+        rule(x, 300, x, 320)
+    canvas.drawString(60, 306, "a")
+    canvas.drawString(110, 306, "b")
+    canvas.showPage()
+    canvas.save()
+    return buffer.getvalue()

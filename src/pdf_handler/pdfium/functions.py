@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import ctypes
-from typing import Protocol
+from typing import NewType, Protocol
 
+from .page_object import PdfiumPageObject
 from .text_page import PdfiumTextPage
+
+PdfiumSegment = NewType("PdfiumSegment", object)
 
 
 class PdfiumFunctions(Protocol):
@@ -11,6 +14,10 @@ class PdfiumFunctions(Protocol):
 
     FPDF_ERR_PASSWORD: int
     FPDF_PAGEOBJ_IMAGE: int
+    FPDF_PAGEOBJ_PATH: int
+    FPDF_FILLMODE_NONE: int
+    FPDF_SEGMENT_LINETO: int
+    FPDF_SEGMENT_MOVETO: int
 
     def FPDFText_GetUnicode(self, text_page: PdfiumTextPage, index: int) -> int:
         """Get the UTF-16 code of a character."""
@@ -33,4 +40,32 @@ class PdfiumFunctions(Protocol):
         flags: None,
     ) -> int:
         """Write the font name of a character, and get its length with the closing zero."""
+        ...
+
+    def FPDFPath_CountSegments(self, path: PdfiumPageObject) -> int:
+        """Count the segments of a path."""
+        ...
+
+    def FPDFPath_GetPathSegment(self, path: PdfiumPageObject, index: int) -> PdfiumSegment:
+        """Get a segment of a path."""
+        ...
+
+    def FPDFPath_GetDrawMode(
+        self, path: PdfiumPageObject, fill: ctypes.c_int, stroke: ctypes.c_int
+    ) -> int:
+        """Write how a path is filled and whether its outline is drawn."""
+        ...
+
+    def FPDFPathSegment_GetPoint(
+        self, segment: PdfiumSegment, x: ctypes.c_float, y: ctypes.c_float
+    ) -> int:
+        """Write where a segment ends."""
+        ...
+
+    def FPDFPathSegment_GetType(self, segment: PdfiumSegment) -> int:
+        """Get whether a segment is a line, a curve or a jump."""
+        ...
+
+    def FPDFPathSegment_GetClose(self, segment: PdfiumSegment) -> int:
+        """Tell whether a segment is followed by a line to the start."""
         ...

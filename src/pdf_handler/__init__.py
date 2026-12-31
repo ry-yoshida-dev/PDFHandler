@@ -5,10 +5,14 @@ from .metadata import DocumentMetadata
 from .outline import OutlineEntry
 from .reading import EmbeddedImage, PDFDocument, PDFPage
 from .rendering import RenderingSettings
+from .table import Table, TableCell, TableFinder
 from .text import TextCharacter, TextLine, TextLineBuilder
 from .text_layer import RecognizedLine, RecognizedPage, add_text_layer
 
 __all__ = [
+    "Table",
+    "TableCell",
+    "TableFinder",
     "DocumentMetadata",
     "EmbeddedImage",
     "EncryptionSettings",

@@ -6,7 +6,7 @@ Typed reading, rendering and assembly of PDF files.
 
 | Task | What it covers |
 |---|---|
-| Read | Lines and characters with positions and fonts, vertical Japanese text, images, metadata, outline |
+| Read | Lines and characters with positions and fonts, vertical Japanese text, tables with drawn lines, images, metadata, outline |
 | Draw | Pages as Pillow images in any resolution |
 | Make searchable | Invisible text over scanned pages, horizontal, vertical or tilted |
 | Assemble | Merging, splitting, extracting, reordering and rotating pages, metadata, outline, encryption |
@@ -37,6 +37,8 @@ with PDFDocument(Path("report.pdf")) as document:
     for page in document:
         for line in page.lines():
             print(line.text, line.rectangle, line.characters[0].font_name)
+        for table in page.tables():
+            print(table.texts())
     document.page(0).render(RenderingSettings(dots_per_inch=200)).save("first.png")
 ```
 

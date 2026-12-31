@@ -12,6 +12,7 @@ Types for the part of pypdfium2 this package calls. No other folder imports the 
 | [functions.py](functions.py) | Functions of the C interface. |
 | [opening.py](opening.py) | Opens a document and turns error codes into specific errors. |
 | [character_access.py](character_access.py) | Properties of single characters. |
+| [path_access.py](path_access.py) | Shape of a drawn path. |
 | [document.py](document.py) | Interface of a document. |
 | [page.py](page.py) | Interface of a page. |
 | [text_page.py](text_page.py) | Interface of the text of a page. |
