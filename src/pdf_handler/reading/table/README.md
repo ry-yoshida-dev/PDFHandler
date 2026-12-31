@@ -13,4 +13,5 @@ Finds tables by the lines between their cells. Tables whose columns are only set
 | [cell.py](cell.py) | `TableCell`, which may cover several rows and columns. |
 | [rule.py](rule.py) | A horizontal or vertical line. |
 | [rule_reader.py](rule_reader.py) | Finds lines among drawn paths, thin filled rectangles included. |
+| [cell_area.py](cell_area.py) | Place of a cell in its grid and on the page. |
 | [grid.py](grid.py) | Groups lines into grids and divides them into cells. |

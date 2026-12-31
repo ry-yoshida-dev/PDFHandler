@@ -1,6 +1,10 @@
+# reportlab leaves many arguments without a type.
+# pyright: reportUnknownMemberType=false
+import io
 import math
 
 import pytest
+from reportlab.pdfgen.canvas import Canvas
 
 from pdf_handler import PageRotation, PageSelection, PDFDocument, PDFMerger, TableFinder
 
@@ -41,3 +45,18 @@ def test_invalid_finder() -> None:
             TableFinder(tolerance=value)
         with pytest.raises(ValueError, match="maximum_thickness"):
             TableFinder(maximum_thickness=value)
+
+
+def test_borders_drawn_cell_by_cell() -> None:
+    buffer = io.BytesIO()
+    canvas = Canvas(buffer, pagesize=(800, 1100))
+    canvas.setFont("Helvetica", 5)
+    for row in range(40):
+        for column in range(10):
+            left, bottom = 20 + 76 * column, 1050 - 25 * row
+            canvas.rect(left, bottom, 76, 25)
+            canvas.drawString(left + 5, bottom + 10, f"{row}.{column}")
+    canvas.save()
+    with PDFDocument(buffer.getvalue()) as document:
+        (table,) = document.page(0).tables()
+    assert table.texts() == [[f"{row}.{column}" for column in range(10)] for row in range(40)]

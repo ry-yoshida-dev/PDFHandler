@@ -1,30 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ...geometry import Rectangle
+from .cell_area import CellArea
 from .rule import Rule
-
-
-@dataclass(frozen=True)
-class CellArea:
-    """
-    Place of a cell in its grid and on the page.
-
-    Attributes
-    ----------
-    rows : range
-        Rows it covers.
-    columns : range
-        Columns it covers.
-    rectangle : Rectangle
-        Area on the page.
-    """
-
-    rows: range
-    columns: range
-    rectangle: Rectangle
 
 
 @dataclass(frozen=True)
@@ -150,7 +131,7 @@ def connected_grids(rules: Sequence[Rule], tolerance: float) -> list[Grid]:
     list[Grid]
         Grids with at least two fields, from top to bottom.
     """
-    remaining = list(dict.fromkeys(rules))
+    remaining = _joined(rules)
     grids: list[Grid] = []
     while remaining:
         group = [remaining.pop()]
@@ -163,6 +144,22 @@ def connected_grids(rules: Sequence[Rule], tolerance: float) -> list[Grid]:
         if (len(grid.tops) - 1) * (len(grid.lefts) - 1) >= 2:
             grids.append(grid)
     return sorted(grids, key=lambda grid: (grid.tops[0], grid.lefts[0]))
+
+
+def _joined(rules: Sequence[Rule]) -> list[Rule]:
+    # Many programs draw a border cell by cell, and every piece would be compared with all others.
+    joined: list[Rule] = []
+    for rule in sorted(rules, key=lambda rule: (rule.is_horizontal, rule.position, rule.start)):
+        last = joined[-1] if joined else None
+        if (
+            last is not None
+            and (last.is_horizontal, last.position) == (rule.is_horizontal, rule.position)
+            and rule.start <= last.end
+        ):
+            joined[-1] = replace(last, end=max(last.end, rule.end))
+        else:
+            joined.append(rule)
+    return joined
 
 
 def _merged(positions: list[float], tolerance: float) -> list[float]:
