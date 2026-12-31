@@ -79,7 +79,7 @@ A scanned file becomes searchable with the text a recognition program found:
 ```python
 from ocr import READER_PRESETS, TextReaderLoader
 
-from pdf_handler import Quadrilateral, RecognizedLine, RecognizedPage, add_text_layer
+from pdf_handler import Quadrilateral, RecognizedLine, RecognizedPage, TextLayer
 
 reader = TextReaderLoader.load(READER_PRESETS.load("reader/japanese_small"))
 settings = RenderingSettings(dots_per_inch=200)
@@ -93,7 +93,7 @@ with PDFDocument(Path("scan.pdf")) as document:
             for line in reader.read(page.render(settings))
         )
         pages.append(RecognizedPage(page.index, lines, settings.dots_per_inch))
-Path("searchable.pdf").write_bytes(add_text_layer(Path("scan.pdf"), pages))
+Path("searchable.pdf").write_bytes(TextLayer(pages).add_to(Path("scan.pdf")))
 ```
 
 PDFium, which reads the files, must not be called from several threads at once. It also skips

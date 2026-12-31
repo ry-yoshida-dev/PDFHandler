@@ -8,7 +8,7 @@ Puts recognized text over scanned pages, unseen but searchable. The text can com
 
 | Component | Description |
 |---|---|
-| [writer.py](writer.py) | `add_text_layer` writes the text into a file. |
+| [text_layer.py](text_layer.py) | `TextLayer` writes the text of pages into a file. |
 | [recognized_page.py](recognized_page.py) | `RecognizedPage`: the lines of one page and the resolution of its image. |
 | [recognized_line.py](recognized_line.py) | `RecognizedLine`: text, corners and direction. |
 | [placement.py](placement.py) | Stretches and turns text to fill its area. |

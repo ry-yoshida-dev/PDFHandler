@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
-from .date import format_date, parse_date
+from pikepdf.models.metadata import decode_pdf_date, encode_pdf_date
 
 
 @dataclass(frozen=True)
@@ -63,8 +63,8 @@ class DocumentMetadata:
             keywords=entries.get("Keywords", ""),
             creator=entries.get("Creator", ""),
             producer=entries.get("Producer", ""),
-            created_at=parse_date(entries.get("CreationDate", "")),
-            modified_at=parse_date(entries.get("ModDate", "")),
+            created_at=cls._parse_date(entries.get("CreationDate", "")),
+            modified_at=cls._parse_date(entries.get("ModDate", "")),
         )
 
     def entries(self) -> dict[str, str]:
@@ -83,7 +83,15 @@ class DocumentMetadata:
             "Keywords": self.keywords,
             "Creator": self.creator,
             "Producer": self.producer,
-            "CreationDate": "" if self.created_at is None else format_date(self.created_at),
-            "ModDate": "" if self.modified_at is None else format_date(self.modified_at),
+            "CreationDate": "" if self.created_at is None else encode_pdf_date(self.created_at),
+            "ModDate": "" if self.modified_at is None else encode_pdf_date(self.modified_at),
         }
         return {name: value for name, value in entries.items() if value}
+
+    @staticmethod
+    def _parse_date(text: str) -> datetime | None:
+        # Dates that are not valid are common in real files.
+        try:
+            return decode_pdf_date(text)
+        except ValueError:
+            return None

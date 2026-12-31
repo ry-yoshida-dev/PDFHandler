@@ -10,7 +10,7 @@ from pdf_handler import (
     TextLine,
     TextLineBuilder,
 )
-from pdf_handler.reading.text import with_columns_from_right
+from pdf_handler.reading.text import ColumnSorter
 
 
 def _character(text: str, left: float, top: float) -> TextCharacter:
@@ -34,7 +34,7 @@ def test_only_columns_of_the_same_height_are_sorted() -> None:
     upward = TextLine((_character("u", 0.0, 90.0), _character("p", 0.0, 80.0)))
     lines = [column("三四", 20.0, 0.0), column("二", 40.0, 0.0), column("一二", 60.0, 0.0)]
     lines += [column("五六", 20.0, 200.0), row, row, upward, upward]
-    ordered = with_columns_from_right(lines)
+    ordered = ColumnSorter().sort(lines)
     assert [line.text for line in ordered[:4]] == ["一二", "二", "三四", "五六"]
     assert ordered[4:] == (row, row, upward, upward)
 

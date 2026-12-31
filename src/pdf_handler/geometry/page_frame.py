@@ -35,6 +35,27 @@ class PageFrame:
     top: float
     rotation: PageRotation
 
+    @classmethod
+    def from_bounds(
+        cls, bounds: tuple[float, float, float, float], rotation_degrees: int
+    ) -> PageFrame:
+        """
+        Make a frame from what the file says about a page.
+
+        Parameters
+        ----------
+        bounds : tuple[float, float, float, float]
+            Left, lower, right and upper side of the visible area, in the coordinates of the file.
+        rotation_degrees : int
+            Clockwise rotation, a multiple of 90, which may be negative or above a full turn.
+
+        Returns
+        -------
+        PageFrame
+            The frame.
+        """
+        return cls(*bounds, PageRotation(rotation_degrees % 360))
+
     @property
     def size(self) -> PageSize:
         """

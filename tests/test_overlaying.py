@@ -15,7 +15,7 @@ from pdf_handler import (
     RecognizedPage,
     Rectangle,
     RenderingSettings,
-    add_text_layer,
+    TextLayer,
 )
 from pdf_handler.writing.overlaying.blank_true_type import CHECKSUM_TARGET, blank_true_type
 
@@ -49,7 +49,7 @@ def test_text_is_found_where_it_was_recognized(report: bytes, rotation: PageRota
         RecognizedLine("縦書きの列", _box(600, 200, 640, 600), is_vertical=True),
         RecognizedLine("次の列", _box(540, 200, 580, 500), is_vertical=True),
     ]
-    result = add_text_layer(scan, [_page(lines)])
+    result = TextLayer([_page(lines)]).add_to(scan)
     with PDFDocument(result) as document, PDFDocument(scan) as before:
         page = document.page(0)
         found = {line.text: line for line in page.lines()}
@@ -67,7 +67,7 @@ def test_order_on_an_upright_page(report: bytes) -> None:
         RecognizedLine("一列目の文", _box(600, 200, 640, 600), is_vertical=True),
         RecognizedLine("二列目の文", _box(540, 200, 580, 600), is_vertical=True),
     ]
-    with PDFDocument(add_text_layer(report, [_page(lines, 2)])) as document:
+    with PDFDocument(TextLayer([_page(lines, 2)]).add_to(report)) as document:
         assert document.page(2).text() == "見出し\n一列目の文\n二列目の文"
         assert document.metadata.title == "報告書"
         assert len(document.outline) == 2
@@ -75,7 +75,7 @@ def test_order_on_an_upright_page(report: bytes) -> None:
 
 def test_tilted_line(report: bytes) -> None:
     corners = Quadrilateral(Point(100, 100), Point(500, 140), Point(496, 180), Point(96, 140))
-    result = add_text_layer(report, [_page([RecognizedLine("tilted words", corners)], 2)])
+    result = TextLayer([_page([RecognizedLine("tilted words", corners)], 2)]).add_to(report)
     with PDFDocument(result) as document:
         (line,) = document.page(2).lines()
     assert line.text == "tilted words"
@@ -89,13 +89,13 @@ def test_many_characters_and_blank_lines(report: bytes) -> None:
         RecognizedLine(text, _box(0, 100, 800, 110)),
         RecognizedLine(" \n", _box(0, 200, 800, 210)),
     ]
-    with PDFDocument(add_text_layer(report, [_page(lines, 2)])) as document:
+    with PDFDocument(TextLayer([_page(lines, 2)]).add_to(report)) as document:
         assert document.page(2).text() == text
 
 
 def test_invalid_input(report: bytes) -> None:
     with pytest.raises(IndexError):
-        add_text_layer(report, [_page([], 3)])
+        TextLayer([_page([], 3)]).add_to(report)
     with pytest.raises(ValueError, match="page_index"):
         _page([], -1)
     with pytest.raises(ValueError, match="dots_per_inch"):
@@ -112,5 +112,5 @@ def test_font_file_adds_up() -> None:
 
 def test_blanks_inside_a_line_stay(report: bytes) -> None:
     line = RecognizedLine("\u3000東京\u3000太郎\t様\x07 ", _box(100, 100, 360, 140))
-    with PDFDocument(add_text_layer(report, [_page([line], 2)])) as document:
+    with PDFDocument(TextLayer([_page([line], 2)]).add_to(report)) as document:
         assert document.page(2).text() == "東京\u3000太郎 様"

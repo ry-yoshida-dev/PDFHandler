@@ -1,9 +1,9 @@
 from .recognized_line import RecognizedLine
 from .recognized_page import RecognizedPage
-from .writer import add_text_layer
+from .text_layer import TextLayer
 
 __all__ = [
     "RecognizedLine",
     "RecognizedPage",
-    "add_text_layer",
+    "TextLayer",
 ]

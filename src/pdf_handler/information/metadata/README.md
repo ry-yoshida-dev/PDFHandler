@@ -8,5 +8,4 @@ Title, author and dates of a document.
 
 | Component | Description |
 |---|---|
-| [document.py](document.py) | `DocumentMetadata`. |
-| [date.py](date.py) | Dates as PDF files write them. |
+| [document.py](document.py) | `DocumentMetadata`, with dates read and written the way PDF files do. |

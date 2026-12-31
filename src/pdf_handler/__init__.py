@@ -9,6 +9,7 @@ from .writing.creating import (
     DocumentComposer,
     FontFile,
     Heading,
+    ImageComposer,
     PageBreak,
     PageLayout,
     PaperSize,
@@ -16,16 +17,16 @@ from .writing.creating import (
     Picture,
     TextTable,
     Typography,
-    images_to_pdf,
 )
 from .writing.merging import EncryptionSettings, PageSelection, PDFMerger
-from .writing.overlaying import RecognizedLine, RecognizedPage, add_text_layer
+from .writing.overlaying import RecognizedLine, RecognizedPage, TextLayer
 
 __all__ = [
     "Block",
     "DocumentComposer",
     "FontFile",
     "Heading",
+    "ImageComposer",
     "PageBreak",
     "PageLayout",
     "PaperSize",
@@ -33,7 +34,6 @@ __all__ = [
     "Picture",
     "TextTable",
     "Typography",
-    "images_to_pdf",
     "Table",
     "TableCell",
     "TableFinder",
@@ -58,5 +58,5 @@ __all__ = [
     "Quadrilateral",
     "RecognizedLine",
     "RecognizedPage",
-    "add_text_layer",
+    "TextLayer",
 ]

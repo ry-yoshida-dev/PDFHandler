@@ -7,10 +7,10 @@ from dataclasses import dataclass, field
 
 from ...backends.pdfium import PdfiumPageObject
 from ...geometry import PageFrame
-from ..text import TextCharacter, TextLineBuilder, with_columns_from_right
+from ..text import ColumnSorter, TextCharacter, TextLineBuilder
 from .cell import TableCell
-from .grid import Grid, connected_grids
-from .rule_reader import read_rules
+from .grid import Grid
+from .rule_reader import RuleReader
 from .table import Table
 
 
@@ -66,8 +66,10 @@ class TableFinder:
         tuple[Table, ...]
             Tables with text, from top to bottom.
         """
-        rules = list(read_rules(paths, frame, self.maximum_thickness))
-        tables = (self._table(grid, characters) for grid in connected_grids(rules, self.tolerance))
+        rules = list(RuleReader(frame, self.maximum_thickness).read(paths))
+        tables = (
+            self._table(grid, characters) for grid in Grid.find_connected(rules, self.tolerance)
+        )
         return tuple(table for table in tables if any(cell.lines for cell in table.cells))
 
     def _table(self, grid: Grid, characters: Sequence[TextCharacter | None]) -> Table:
@@ -97,7 +99,7 @@ class TableFinder:
                 area.rows,
                 area.columns,
                 area.rectangle,
-                with_columns_from_right(self.line_builder.build(content)),
+                ColumnSorter().sort(self.line_builder.build(content)),
             )
             for area, content in zip(areas, contents, strict=True)
         )

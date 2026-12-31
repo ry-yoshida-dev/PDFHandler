@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from ...backends.pdfium import CharacterAccess, PdfiumTextPage
 from ...geometry import PageFrame
@@ -13,43 +14,52 @@ HIGH_SURROGATES = range(0xD800, 0xDC00)
 LOW_SURROGATES = range(0xDC00, 0xE000)
 
 
-def read_characters(text_page: PdfiumTextPage, frame: PageFrame) -> Iterator[TextCharacter | None]:
+@dataclass(frozen=True)
+class CharacterReader:
     """
-    Go through the characters of a page in the order PDFium gives them.
+    Reads the characters of a page.
 
-    Parameters
+    Attributes
     ----------
     text_page : PdfiumTextPage
         The text of the page.
     frame : PageFrame
         Visible area and rotation of the page.
-
-    Yields
-    ------
-    TextCharacter | None
-        A character, or ``None`` at a line break. Codes that are no character are left out.
     """
-    access = CharacterAccess(text_page)
-    high = 0
-    for index in range(text_page.count_chars()):
-        code = access.code(index)
-        if code in LINE_BREAKS:
-            yield None
-            continue
-        if code in HIGH_SURROGATES:
-            high = code
-            continue
-        if code in LOW_SURROGATES:
-            # Two halves make one character outside the basic plane, such as a rare kanji.
-            code = 0x10000 + ((high - 0xD800) << 10) + (code - 0xDC00) if high else 0
+
+    text_page: PdfiumTextPage
+    frame: PageFrame
+
+    def read(self) -> Iterator[TextCharacter | None]:
+        """
+        Go through the characters in the order PDFium gives them.
+
+        Yields
+        ------
+        TextCharacter | None
+            A character, or ``None`` at a line break. Codes that are no character are left out.
+        """
+        access = CharacterAccess(self.text_page)
         high = 0
-        if code == SPLITTING_HYPHEN:
-            code = ord("-")
-        if code < 0x20:
-            continue
-        yield TextCharacter(
-            chr(code),
-            frame.shown(*text_page.get_charbox(index, loose=True)),
-            "" if access.is_generated(index) else access.font_name(index),
-            access.font_size(index),
-        )
+        for index in range(self.text_page.count_chars()):
+            code = access.code(index)
+            if code in LINE_BREAKS:
+                yield None
+                continue
+            if code in HIGH_SURROGATES:
+                high = code
+                continue
+            if code in LOW_SURROGATES:
+                # Two halves make one character outside the basic plane, such as a rare kanji.
+                code = 0x10000 + ((high - 0xD800) << 10) + (code - 0xDC00) if high else 0
+            high = 0
+            if code == SPLITTING_HYPHEN:
+                code = ord("-")
+            if code < 0x20:
+                continue
+            yield TextCharacter(
+                chr(code),
+                self.frame.shown(*self.text_page.get_charbox(index, loose=True)),
+                "" if access.is_generated(index) else access.font_name(index),
+                access.font_size(index),
+            )

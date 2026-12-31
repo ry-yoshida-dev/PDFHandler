@@ -10,6 +10,7 @@ from pdf_handler import (
     DocumentMetadata,
     FontFile,
     Heading,
+    ImageComposer,
     OutlineEntry,
     PageBreak,
     PageLayout,
@@ -19,7 +20,6 @@ from pdf_handler import (
     Picture,
     TextTable,
     Typography,
-    images_to_pdf,
 )
 
 FONT = FontFile(Path(reportlab.__file__).parent / "fonts" / "Vera.ttf")
@@ -114,7 +114,7 @@ def test_images_become_pages(tmp_path: Path) -> None:
     path = tmp_path / "scan.png"
     noise = Image.effect_noise((60, 40), 80.0).convert("RGB")
     noise.save(path)
-    content = images_to_pdf([path, noise.rotate(90, expand=True)], 144.0)
+    content = ImageComposer(144.0).compose([path, noise.rotate(90, expand=True)])
     with PDFDocument(content) as document:
         first, second = document
         assert (first.size.width, first.size.height) == pytest.approx((30.0, 20.0))
@@ -122,11 +122,11 @@ def test_images_become_pages(tmp_path: Path) -> None:
         (image,) = first.images()
         assert image.image.convert("RGB").tobytes() == noise.tobytes()
     with pytest.raises(ValueError, match="at least one"):
-        images_to_pdf([], 144.0)
+        ImageComposer(144.0).compose([])
     with pytest.raises(ValueError, match="dots_per_inch"):
-        images_to_pdf([path], 0.0)
+        ImageComposer(0.0).compose([path])
     with pytest.raises(FileNotFoundError):
-        images_to_pdf([tmp_path / "missing.png"], 144.0)
+        ImageComposer(144.0).compose([tmp_path / "missing.png"])
 
 
 def test_photos_stand_upright_and_transparency_is_white(tmp_path: Path) -> None:
@@ -135,7 +135,7 @@ def test_photos_stand_upright_and_transparency_is_white(tmp_path: Path) -> None:
     orientation[ExifTags.Base.Orientation] = 6
     Image.new("RGB", (60, 40)).save(photo, exif=orientation)
     clear = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
-    with PDFDocument(images_to_pdf([photo, clear], 72.0)) as document:
+    with PDFDocument(ImageComposer(72.0).compose([photo, clear])) as document:
         size = document.page(0).size
         assert (size.width, size.height) == (40.0, 60.0)
         assert document.page(1).render().getpixel((10, 10)) == (255, 255, 255)
@@ -199,7 +199,7 @@ def test_every_page_of_a_tiff_file(tmp_path: Path) -> None:
     path = tmp_path / "scan.tif"
     pages = [Image.new("RGB", (20 + 10 * n, 20), (80 * n, 0, 0)) for n in range(3)]
     pages[0].save(path, save_all=True, append_images=pages[1:])
-    with PDFDocument(images_to_pdf([path], 72.0)) as document:
+    with PDFDocument(ImageComposer(72.0).compose([path])) as document:
         assert [page.size.width for page in document] == [20.0, 30.0, 40.0]
         assert document.page(2).render().getpixel((5, 5)) == (160, 0, 0)
 
@@ -209,7 +209,7 @@ def test_previews_in_a_tiff_file_are_left_out(tmp_path: Path) -> None:
     preview = Image.new("L", (10, 10))
     preview.encoderinfo = {"tiffinfo": {ExifTags.Base.NewSubfileType: 1}}
     Image.new("L", (40, 40)).save(path, save_all=True, append_images=[preview])
-    with PDFDocument(images_to_pdf([path], 72.0)) as document:
+    with PDFDocument(ImageComposer(72.0).compose([path])) as document:
         assert [page.size.width for page in document] == [40.0]
 
 
@@ -218,7 +218,7 @@ def test_deep_gray_keeps_its_brightness(tmp_path: Path, mode: str) -> None:
     path = tmp_path / "gray.tif"
     image = Image.new(mode, (20, 20), 30000)
     image.save(path)
-    with PDFDocument(images_to_pdf([path, image], 72.0)) as document:
+    with PDFDocument(ImageComposer(72.0).compose([path, image])) as document:
         for page in document:
             assert page.render().getpixel((10, 10)) == pytest.approx((117, 117, 117), abs=1)
 
@@ -229,9 +229,9 @@ def test_print_colors_and_undefined_ones(tmp_path: Path) -> None:
     orientation[ExifTags.Base.Orientation] = 6
     image = Image.new("CMYK", (30, 20), (0, 255, 255, 0))
     image.save(path, exif=orientation)
-    with PDFDocument(images_to_pdf([path, image], 72.0)) as document:
+    with PDFDocument(ImageComposer(72.0).compose([path, image])) as document:
         assert [page.size.width for page in document] == [20.0, 30.0]
         for page in document:
             assert page.render().getpixel((10, 10)) == pytest.approx((255, 0, 0), abs=3)
     with pytest.raises(ValueError, match="range of colors"):
-        images_to_pdf([Image.new("F", (20, 20))], 72.0)
+        ImageComposer(72.0).compose([Image.new("F", (20, 20))])

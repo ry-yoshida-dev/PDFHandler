@@ -5,10 +5,9 @@ from PIL import Image
 from ..backends.pdfium import PDFIUM, PdfiumPage, PdfiumPageObject
 from ..geometry import PageFrame, PageRotation, PageSize
 from .embedded_image import EmbeddedImage
-from .frame import read_frame
 from .rendering_settings import RenderingSettings
 from .table import Table, TableFinder
-from .text import TextLine, TextLineBuilder, read_characters, with_columns_from_right
+from .text import CharacterReader, ColumnSorter, TextLine, TextLineBuilder
 
 
 class PDFPage:
@@ -26,7 +25,7 @@ class PDFPage:
     def __init__(self, page: PdfiumPage, index: int) -> None:
         self._page: PdfiumPage = page
         self._index: int = index
-        self._frame: PageFrame = read_frame(page)
+        self._frame: PageFrame = PageFrame.from_bounds(page.get_bbox(), page.get_rotation())
 
     @property
     def index(self) -> int:
@@ -85,8 +84,8 @@ class PDFPage:
             If the document is closed.
         """
         text_page = self._open_page().get_textpage()
-        characters = read_characters(text_page, self._frame)
-        return with_columns_from_right((builder or TextLineBuilder()).build(characters))
+        characters = CharacterReader(text_page, self._frame).read()
+        return ColumnSorter().sort((builder or TextLineBuilder()).build(characters))
 
     def text(self, builder: TextLineBuilder | None = None) -> str:
         """
@@ -128,7 +127,7 @@ class PDFPage:
         ValueError
             If the document is closed.
         """
-        characters = list(read_characters(self._open_page().get_textpage(), self._frame))
+        characters = list(CharacterReader(self._open_page().get_textpage(), self._frame).read())
         paths = self._open_page().get_objects([PDFIUM.raw.FPDF_PAGEOBJ_PATH])
         return (finder or TableFinder()).find(paths, self._frame, characters)
 

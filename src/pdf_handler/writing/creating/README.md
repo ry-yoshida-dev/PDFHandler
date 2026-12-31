@@ -10,7 +10,7 @@ Makes new documents with reportlab.
 |---|---|
 | [composer.py](composer.py) | `DocumentComposer` lays out blocks on pages. |
 | [blocks/](blocks/README.md) | What a document is made of. |
-| [image_pages.py](image_pages.py) | `images_to_pdf` makes one page for each image. |
+| [image_composer.py](image_composer.py) | `ImageComposer` makes one page for each image. |
 | [image_content.py](image_content.py) | Prepares images, turning photos upright, and finds the pages of TIFF files. |
 | [page_layout.py](page_layout.py) | `PageLayout`: paper, margins and page numbers. |
 | [paper_size.py](paper_size.py) | `PaperSize`. |

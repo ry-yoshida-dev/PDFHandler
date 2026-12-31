@@ -10,7 +10,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen.canvas import Canvas
 
-from pdf_handler import Quadrilateral, RecognizedLine, RecognizedPage, add_text_layer
+from pdf_handler import Quadrilateral, RecognizedLine, RecognizedPage, TextLayer
 
 PAGE_SIZE = (400.0, 600.0)
 
@@ -73,7 +73,7 @@ def vertical() -> bytes:
         )
         for text, left in columns
     ]
-    return add_text_layer(buffer.getvalue(), [RecognizedPage(0, tuple(lines), 72.0)])
+    return TextLayer([RecognizedPage(0, tuple(lines), 72.0)]).add_to(buffer.getvalue())
 
 
 @pytest.fixture(scope="session")

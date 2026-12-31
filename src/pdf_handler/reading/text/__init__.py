@@ -1,13 +1,13 @@
 from .character import TextCharacter
-from .character_reader import read_characters
-from .column_order import with_columns_from_right
+from .character_reader import CharacterReader
+from .column_sorter import ColumnSorter
 from .line import TextLine
 from .line_builder import TextLineBuilder
 
 __all__ = [
+    "CharacterReader",
+    "ColumnSorter",
     "TextCharacter",
     "TextLine",
     "TextLineBuilder",
-    "read_characters",
-    "with_columns_from_right",
 ]

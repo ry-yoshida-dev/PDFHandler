@@ -1,7 +1,7 @@
 from .blocks import Block, Heading, PageBreak, Paragraph, Picture, TextTable
 from .composer import DocumentComposer
 from .font_file import FontFile
-from .image_pages import images_to_pdf
+from .image_composer import ImageComposer
 from .page_layout import PageLayout
 from .paper_size import PaperSize
 from .typography import Typography
@@ -11,6 +11,7 @@ __all__ = [
     "DocumentComposer",
     "FontFile",
     "Heading",
+    "ImageComposer",
     "PageBreak",
     "PageLayout",
     "PaperSize",
@@ -18,5 +19,4 @@ __all__ = [
     "Picture",
     "TextTable",
     "Typography",
-    "images_to_pdf",
 ]

@@ -24,6 +24,37 @@ class Grid:
     rules: tuple[Rule, ...]
     tolerance: float
 
+    @classmethod
+    def find_connected(cls, rules: Sequence[Rule], tolerance: float) -> list[Grid]:
+        """
+        Group lines that hang together, and keep the groups that divide an area into cells.
+
+        Parameters
+        ----------
+        rules : Sequence[Rule]
+            Lines of a page.
+        tolerance : float
+            How far lines may miss each other, in points.
+
+        Returns
+        -------
+        list[Grid]
+            Grids with at least two fields, from top to bottom.
+        """
+        remaining = cls._joined(rules)
+        grids: list[Grid] = []
+        while remaining:
+            group = [remaining.pop()]
+            for rule in group:
+                met = [other for other in remaining if rule.crosses(other, tolerance)]
+                group += met
+                found = set(met)
+                remaining = [other for other in remaining if other not in found]
+            grid = cls(tuple(group), tolerance)
+            if (len(grid.tops) - 1) * (len(grid.lefts) - 1) >= 2:
+                grids.append(grid)
+        return sorted(grids, key=lambda grid: (grid.tops[0], grid.lefts[0]))
+
     @property
     def tops(self) -> list[float]:
         """
@@ -34,7 +65,9 @@ class Grid:
         list[float]
             Distances from the top of the page, rising, with the outer borders.
         """
-        return _merged([rule.position for rule in self.rules if rule.is_horizontal], self.tolerance)
+        return self._merged(
+            [rule.position for rule in self.rules if rule.is_horizontal], self.tolerance
+        )
 
     @property
     def lefts(self) -> list[float]:
@@ -46,7 +79,7 @@ class Grid:
         list[float]
             Distances from the left of the page, rising, with the outer borders.
         """
-        return _merged(
+        return self._merged(
             [rule.position for rule in self.rules if not rule.is_horizontal], self.tolerance
         )
 
@@ -114,59 +147,28 @@ class Grid:
             for rule in self.rules
         )
 
+    @staticmethod
+    def _joined(rules: Sequence[Rule]) -> list[Rule]:
+        # Many programs draw a border cell by cell. Joining the pieces leaves fewer to compare.
+        joined: list[Rule] = []
+        for rule in sorted(rules, key=lambda rule: (rule.is_horizontal, rule.position, rule.start)):
+            last = joined[-1] if joined else None
+            if (
+                last is not None
+                and (last.is_horizontal, last.position) == (rule.is_horizontal, rule.position)
+                and rule.start <= last.end
+            ):
+                joined[-1] = replace(last, end=max(last.end, rule.end))
+            else:
+                joined.append(rule)
+        return joined
 
-def connected_grids(rules: Sequence[Rule], tolerance: float) -> list[Grid]:
-    """
-    Group lines that hang together, and keep the groups that divide an area into cells.
-
-    Parameters
-    ----------
-    rules : Sequence[Rule]
-        Lines of a page.
-    tolerance : float
-        How far lines may miss each other, in points.
-
-    Returns
-    -------
-    list[Grid]
-        Grids with at least two fields, from top to bottom.
-    """
-    remaining = _joined(rules)
-    grids: list[Grid] = []
-    while remaining:
-        group = [remaining.pop()]
-        for rule in group:
-            met = [other for other in remaining if rule.crosses(other, tolerance)]
-            group += met
-            found = set(met)
-            remaining = [other for other in remaining if other not in found]
-        grid = Grid(tuple(group), tolerance)
-        if (len(grid.tops) - 1) * (len(grid.lefts) - 1) >= 2:
-            grids.append(grid)
-    return sorted(grids, key=lambda grid: (grid.tops[0], grid.lefts[0]))
-
-
-def _joined(rules: Sequence[Rule]) -> list[Rule]:
-    # Many programs draw a border cell by cell, and every piece would be compared with all others.
-    joined: list[Rule] = []
-    for rule in sorted(rules, key=lambda rule: (rule.is_horizontal, rule.position, rule.start)):
-        last = joined[-1] if joined else None
-        if (
-            last is not None
-            and (last.is_horizontal, last.position) == (rule.is_horizontal, rule.position)
-            and rule.start <= last.end
-        ):
-            joined[-1] = replace(last, end=max(last.end, rule.end))
-        else:
-            joined.append(rule)
-    return joined
-
-
-def _merged(positions: list[float], tolerance: float) -> list[float]:
-    groups: list[list[float]] = []
-    for position in sorted(positions):
-        if groups and position - groups[-1][-1] <= tolerance:
-            groups[-1].append(position)
-        else:
-            groups.append([position])
-    return [sum(group) / len(group) for group in groups]
+    @staticmethod
+    def _merged(positions: list[float], tolerance: float) -> list[float]:
+        groups: list[list[float]] = []
+        for position in sorted(positions):
+            if groups and position - groups[-1][-1] <= tolerance:
+                groups[-1].append(position)
+            else:
+                groups.append([position])
+        return [sum(group) / len(group) for group in groups]
