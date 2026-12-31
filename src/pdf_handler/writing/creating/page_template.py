@@ -8,7 +8,7 @@ from reportlab.platypus.doctemplate import LayoutError
 from ...information import OutlineEntry
 from .drawing_canvas import DrawingCanvas
 from .embedded_font import EmbeddedFont
-from .flowables import HeadingFlowable
+from .heading_flowable import HeadingFlowable
 from .page_layout import PageLayout
 
 PAGE_NUMBER_SIZE = 9.0
@@ -90,7 +90,7 @@ class PageFlow(platypus.BaseDocTemplate):
         flowable : platypus.Flowable
             What was placed.
         """
-        if isinstance(flowable, HeadingFlowable):
+        if isinstance(flowable, HeadingFlowable) and flowable.heading is not None:
             title = " ".join(flowable.heading.text.split())
             self._headings.append((flowable.heading.level, OutlineEntry(title, self.page - 1)))
 

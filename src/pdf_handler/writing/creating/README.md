@@ -18,5 +18,6 @@ Makes new documents with reportlab.
 | [font_file.py](font_file.py) | `FontFile`, a TrueType font on disk. |
 | [embedded_font.py](embedded_font.py) | Makes a font known to reportlab and checks that it has every character. |
 | [flowables.py](flowables.py) | Turns blocks into what reportlab lays out. |
+| [heading_flowable.py](heading_flowable.py) | A heading that stays with what follows and knows its place in the outline. |
 | [page_template.py](page_template.py) | Fills pages and collects the headings for the outline. |
 | [drawing_canvas.py](drawing_canvas.py) | Complete types for the canvas of reportlab. |

@@ -66,5 +66,5 @@ class DocumentComposer:
         space = PageSize(size.width - margins, size.height - margins)
         factory = FlowableFactory(font, self.typography, space)
         flow = PageFlow(self.layout, font)
-        content = flow.fill([factory.create(block) for block in blocks])
+        content = flow.fill(factory.create(blocks))
         return PDFMerger(self.metadata, flow.outline()).merge([PageSelection(content)])

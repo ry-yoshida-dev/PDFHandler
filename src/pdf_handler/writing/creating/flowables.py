@@ -1,6 +1,10 @@
+# reportlab leaves the arguments of its layout methods without a type.
+# pyright: reportUnknownMemberType=false
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Sequence
+from dataclasses import replace
 from xml.sax.saxutils import escape
 
 from reportlab import platypus
@@ -10,29 +14,17 @@ from reportlab.lib.styles import ParagraphStyle
 from ...geometry import PageSize
 from .blocks import Block, Heading, PageBreak, Paragraph, Picture, TextTable
 from .embedded_font import EmbeddedFont
+from .heading_flowable import HeadingFlowable
 from .image_content import ImageContent
 from .typography import Typography
 
 LINE_COLOR = Color(0.6, 0.6, 0.6)
 HEADER_COLOR = Color(0.92, 0.92, 0.92)
 LINE_WIDTH = 0.5
-
-
-class HeadingFlowable(platypus.Paragraph):
-    """
-    A heading laid out by reportlab that remembers where it belongs in the outline.
-
-    Parameters
-    ----------
-    heading : Heading
-        The heading.
-    style : ParagraphStyle
-        How it is set.
-    """
-
-    def __init__(self, heading: Heading, style: ParagraphStyle) -> None:
-        super().__init__(_markup(heading.text), style)
-        self.heading: Heading = heading
+# Rounding must not make something a hair higher than the page.
+FITTING_SHARE = 0.999
+# reportlab does not leave a single line of a paragraph at the end of a page.
+STARTING_LINES = 2
 
 
 class FlowableFactory:
@@ -54,19 +46,19 @@ class FlowableFactory:
         self._typography: Typography = typography
         self._space: PageSize = space
 
-    def create(self, block: Block) -> platypus.Flowable:
+    def create(self, blocks: Sequence[Block]) -> list[platypus.Flowable]:
         """
-        Turn one block.
+        Turn blocks, keeping every heading on the page where what follows it starts.
 
         Parameters
         ----------
-        block : Block
-            The block.
+        blocks : Sequence[Block]
+            The blocks.
 
         Returns
         -------
-        platypus.Flowable
-            What reportlab lays out.
+        list[platypus.Flowable]
+            What reportlab lays out, one for each block.
 
         Raises
         ------
@@ -75,11 +67,46 @@ class FlowableFactory:
         FileNotFoundError
             If an image does not exist.
         """
+        flowables = [self._flowable(block) for block in blocks]
+        # From the end, as a heading may be followed by headings that need space themselves.
+        for place in reversed(range(len(blocks) - 1)):
+            heading, follower = flowables[place], flowables[place + 1]
+            if isinstance(heading, HeadingFlowable):
+                gap = max(heading.getSpaceAfter(), follower.getSpaceBefore())
+                start = self._start_height(blocks[place + 1], follower)
+                needed = self._height(heading) + gap + start
+                # What cannot share a page anyway is not worth a blank rest of one.
+                if needed <= self._space.height * FITTING_SHARE:
+                    heading.space_needed = needed
+        return flowables
+
+    def _start_height(self, block: Block, flowable: platypus.Flowable) -> float:
+        match block:
+            case Heading():
+                needed = flowable.space_needed if isinstance(flowable, HeadingFlowable) else 0.0
+                return needed or self._height(flowable)
+            case Paragraph():
+                leading = self._typography.font_size * self._typography.line_spacing
+                return min(self._height(flowable), STARTING_LINES * leading)
+            case TextTable():
+                rows = block.rows[: 2 if block.is_header_first else 1]
+                return self._height(self._table(replace(block, rows=rows)))
+            case Picture():
+                return self._height(flowable)
+            case PageBreak():
+                return 0.0
+
+    def _height(self, flowable: platypus.Flowable) -> float:
+        _, height = flowable.wrap(self._space.width, self._space.height)
+        return height
+
+    def _flowable(self, block: Block) -> platypus.Flowable:
         match block:
             case Heading():
                 size = self._typography.heading_size(block.level)
                 self._font.require(block.text)
-                return HeadingFlowable(block, self._style(block.text, size, is_heading=True))
+                style = self._style(block.text, size, is_heading=True)
+                return HeadingFlowable(_markup(block.text), style, heading=block)
             case Paragraph():
                 return self._paragraph(block.text, self._typography.font_size * 0.6)
             case Picture():
@@ -106,7 +133,6 @@ class FlowableFactory:
             leading=size * self._typography.line_spacing,
             spaceBefore=size * 0.8 if is_heading else 0.0,
             spaceAfter=size * 0.4 if is_heading else space_after,
-            keepWithNext=is_heading,
             wordWrap="CJK" if is_wide else None,
         )
 
@@ -116,8 +142,7 @@ class FlowableFactory:
             picture.width_share * self._space.width / content.width,
             self._space.height / content.height,
         )
-        # Rounding must not make an image a hair higher than the page.
-        scale *= 0.999
+        scale *= FITTING_SHARE
         return platypus.Image(content.source, content.width * scale, content.height * scale)
 
     def _table(self, table: TextTable) -> platypus.Table:

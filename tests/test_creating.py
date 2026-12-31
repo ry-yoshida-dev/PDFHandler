@@ -5,6 +5,7 @@ import reportlab
 from PIL import ExifTags, Image
 
 from pdf_handler import (
+    Block,
     DocumentComposer,
     DocumentMetadata,
     FontFile,
@@ -142,3 +143,53 @@ def test_photos_stand_upright_and_transparency_is_white(tmp_path: Path) -> None:
     with PDFDocument(content) as document:
         area = document.page(0).images()[0].rectangle
         assert area.width / area.height == pytest.approx(2 / 3)
+
+
+@pytest.mark.parametrize(
+    "follower",
+    [Paragraph("word " * 3000), TextTable(tuple((str(n), "x") for n in range(150)))],
+    ids=["paragraph", "table"],
+)
+def test_heading_stays_on_the_page_before_long_content(follower: Paragraph | TextTable) -> None:
+    content = DocumentComposer(FONT).compose([Paragraph("line\n" * 20), Heading("Title"), follower])
+    with PDFDocument(content) as document:
+        assert document.outline == (OutlineEntry("Title", 0),)
+        first = document.page(0)
+        assert first.lines()[-1].rectangle.bottom > first.size.height * 0.85
+
+
+@pytest.mark.parametrize(
+    "follower",
+    [
+        Paragraph("word " * 100),
+        TextTable((("a", "b"), ("c", "d"))),
+        Picture(Image.new("L", (100, 20))),
+        Heading("Below", 2),
+    ],
+    ids=["paragraph", "table", "picture", "heading"],
+)
+def test_heading_is_never_left_alone(follower: Paragraph | TextTable | Picture | Heading) -> None:
+    is_moved: set[bool] = set()
+    for count in range(30, 45):
+        blocks: list[Block] = [
+            Paragraph("line\n" * count),
+            Heading("Title"),
+            follower,
+            Paragraph("end"),
+        ]
+        with PDFDocument(DocumentComposer(FONT).compose(blocks)) as document:
+            page_index = document.outline[0].page_index
+            assert page_index is not None
+            page = document.page(page_index)
+            assert page.lines()[-1].text != "Title" or page.images()
+            is_moved.add(page_index == 1)
+    assert is_moved == {False, True}
+
+
+def test_heading_higher_than_a_page() -> None:
+    heading = Heading("word " * 1000)
+    documents: list[list[Block]] = [[heading], [heading, Paragraph("end")]]
+    for blocks in documents:
+        with PDFDocument(DocumentComposer(FONT).compose(blocks)) as document:
+            assert len(document) > 1
+            assert [entry.page_index for entry in document.outline] == [0]
