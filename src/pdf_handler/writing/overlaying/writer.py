@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import unicodedata
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -91,7 +92,7 @@ def _write_page(
     scale = POINTS_PER_INCH / page.dots_per_inch
     texts: list[str] = []
     for line in page.lines:
-        text = "".join(character for character in line.text.strip() if character.isprintable())
+        text = _cleaned(line.text)
         if text:
             placement = _placement(line, text, frame, scale)
             code = codes.encode(text).hex().upper()
@@ -100,6 +101,14 @@ def _write_page(
     target.contents_add(b"q\n", prepend=True)
     content = f"\nQ\nq BT {INVISIBLE_MODE} Tr\n{''.join(texts)}ET Q\n"
     target.contents_add(content.encode("ascii"))
+
+
+def _cleaned(text: str) -> str:
+    # Python counts only the plain blank as printable, but Japanese text has wide ones.
+    blanks = (
+        " " if one.isspace() and unicodedata.category(one) != "Zs" else one for one in text.strip()
+    )
+    return "".join(one for one in blanks if one.isprintable() or one.isspace())
 
 
 def _placement(line: RecognizedLine, text: str, frame: PageFrame, scale: float) -> TextPlacement:

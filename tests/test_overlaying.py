@@ -108,3 +108,9 @@ def test_font_file_adds_up() -> None:
     font = blank_true_type()
     assert len(font) % 4 == 0
     assert sum(struct.unpack(f">{len(font) // 4}I", font)) % 2**32 == CHECKSUM_TARGET
+
+
+def test_blanks_inside_a_line_stay(report: bytes) -> None:
+    line = RecognizedLine("\u3000東京\u3000太郎\t様\x07 ", _box(100, 100, 360, 140))
+    with PDFDocument(add_text_layer(report, [_page([line], 2)])) as document:
+        assert document.page(2).text() == "東京\u3000太郎 様"
