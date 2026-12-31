@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pdf-handler"
-version = "0.1.0"
+version = "0.1.1"
 description = "Typed reading, rendering, merging and creation of PDF files: text with positions, tables, images, encryption and searchable scans."
 readme = "README.md"
 requires-python = ">=3.12"
