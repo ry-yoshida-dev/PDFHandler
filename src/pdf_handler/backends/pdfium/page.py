@@ -11,6 +11,11 @@ from .text_page import PdfiumTextPage
 class PdfiumPage(Protocol):
     """The part of ``pypdfium2.PdfPage`` this package calls."""
 
+    @property
+    def raw(self) -> object | None:
+        """The page in the C interface, ``None`` once the document is closed."""
+        ...
+
     def get_rotation(self) -> int:
         """Clockwise rotation in degrees."""
         ...

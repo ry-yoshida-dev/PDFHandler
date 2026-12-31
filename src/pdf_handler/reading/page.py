@@ -13,7 +13,7 @@ from .text import TextLine, TextLineBuilder, read_characters, with_columns_from_
 
 class PDFPage:
     """
-    A page of an open :class:`PDFDocument`, which must not be used after the document is closed.
+    A page of an open :class:`PDFDocument`, which gives no content after the document is closed.
 
     Parameters
     ----------
@@ -78,8 +78,13 @@ class PDFPage:
         tuple[TextLine, ...]
             Lines in the order of the file, which is usually but not always the reading order.
             Empty for a scanned page without text.
+
+        Raises
+        ------
+        ValueError
+            If the document is closed.
         """
-        text_page = self._page.get_textpage()
+        text_page = self._open_page().get_textpage()
         characters = read_characters(text_page, self._frame)
         return with_columns_from_right((builder or TextLineBuilder()).build(characters))
 
@@ -96,6 +101,11 @@ class PDFPage:
         -------
         str
             The lines, separated by line breaks.
+
+        Raises
+        ------
+        ValueError
+            If the document is closed.
         """
         return "\n".join(line.text for line in self.lines(builder))
 
@@ -112,9 +122,14 @@ class PDFPage:
         -------
         tuple[Table, ...]
             Tables from top to bottom. Their text is also part of :meth:`lines`.
+
+        Raises
+        ------
+        ValueError
+            If the document is closed.
         """
-        characters = list(read_characters(self._page.get_textpage(), self._frame))
-        paths = self._page.get_objects([PDFIUM.raw.FPDF_PAGEOBJ_PATH])
+        characters = list(read_characters(self._open_page().get_textpage(), self._frame))
+        paths = self._open_page().get_objects([PDFIUM.raw.FPDF_PAGEOBJ_PATH])
         return (finder or TableFinder()).find(paths, self._frame, characters)
 
     def images(self) -> tuple[EmbeddedImage, ...]:
@@ -125,8 +140,13 @@ class PDFPage:
         -------
         tuple[EmbeddedImage, ...]
             Images in the order they are drawn.
+
+        Raises
+        ------
+        ValueError
+            If the document is closed.
         """
-        objects = self._page.get_objects([PDFIUM.raw.FPDF_PAGEOBJ_IMAGE])
+        objects = self._open_page().get_objects([PDFIUM.raw.FPDF_PAGEOBJ_IMAGE])
         return tuple(
             EmbeddedImage(item.get_bitmap().to_pil().copy(), self._frame.shown(*_page_bounds(item)))
             for item in objects
@@ -145,9 +165,14 @@ class PDFPage:
         -------
         Image.Image
             The page as it is shown, in mode ``RGB``, or ``L`` when it is gray.
+
+        Raises
+        ------
+        ValueError
+            If the document is closed.
         """
         chosen = settings or RenderingSettings()
-        bitmap = self._page.render(
+        bitmap = self._open_page().render(
             scale=chosen.scale,
             grayscale=chosen.is_grayscale,
             draw_annots=chosen.is_annotated,
@@ -155,6 +180,11 @@ class PDFPage:
         )
         # The image shares the memory of the bitmap, which is freed with it.
         return bitmap.to_pil().copy()
+
+    def _open_page(self) -> PdfiumPage:
+        if self._page.raw is None:
+            raise ValueError("the document is closed")
+        return self._page
 
 
 def _page_bounds(item: PdfiumPageObject) -> tuple[float, float, float, float]:

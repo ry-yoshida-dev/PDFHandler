@@ -41,10 +41,15 @@ def test_page_index_and_closing(report: bytes) -> None:
     for index in (-1, 3):
         with pytest.raises(IndexError):
             document.page(index)
+    page = document.page(0)
     document.close()
     document.close()
     with pytest.raises(ValueError, match="closed"):
         document.page(0)
+    for read in (page.lines, page.text, page.tables, page.images, page.render):
+        with pytest.raises(ValueError, match="closed"):
+            read()
+    assert page.size == PageSize(400.0, 600.0)
 
 
 def test_metadata_and_outline(report: bytes) -> None:

@@ -56,7 +56,7 @@ class PDFDocument:
         return (self.page(index) for index in range(self._page_count))
 
     def close(self) -> None:
-        """Free the file. Its pages must not be used afterwards."""
+        """Free the file. Its pages give no content afterwards."""
         if not self._is_closed:
             self._is_closed = True
             self._document.close()
