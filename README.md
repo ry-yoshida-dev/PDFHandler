@@ -75,7 +75,9 @@ with PDFDocument(Path("scan.pdf")) as document:
 Path("searchable.pdf").write_bytes(add_text_layer(Path("scan.pdf"), pages))
 ```
 
-PDFium, which reads the files, must not be called from several threads at once.
+PDFium, which reads the files, must not be called from several threads at once. It also skips
+vertical text whose font is not embedded in the file when the machine has no Japanese font, as on
+most Linux servers; installing one, such as Noto Sans CJK, helps.
 
 ## License
 

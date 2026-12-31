@@ -10,6 +10,8 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfgen.canvas import Canvas
 
+from pdf_handler import Quadrilateral, RecognizedLine, RecognizedPage, add_text_layer
+
 PAGE_SIZE = (400.0, 600.0)
 
 
@@ -52,15 +54,26 @@ def report_path(report: bytes, tmp_path: Path) -> Path:
 
 @pytest.fixture(scope="session")
 def vertical() -> bytes:
-    """One page with two columns of vertical Japanese text."""
-    pdfmetrics.registerFont(UnicodeCIDFont("HeiseiKakuGo-W5", isVertical=True))
+    """One page with two columns of vertical Japanese text, whose font is embedded.
+
+    Without an embedded font, PDFium drops vertical text on machines that have no Japanese font.
+    """
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=PAGE_SIZE)
-    canvas.setFont("HeiseiKakuGo-W5", 12)
-    canvas.drawString(300, 500, "縦書きの文章")
-    canvas.drawString(250, 500, "二列目")
+    canvas.showPage()
     canvas.save()
-    return buffer.getvalue()
+    columns = [("縦書きの文章", 300.0), ("二列目", 250.0)]
+    lines = [
+        RecognizedLine(
+            text,
+            Quadrilateral.from_coordinates(
+                [[left, 100], [left + 12, 100], [left + 12, 172], [left, 172]]
+            ),
+            is_vertical=True,
+        )
+        for text, left in columns
+    ]
+    return add_text_layer(buffer.getvalue(), [RecognizedPage(0, tuple(lines), 72.0)])
 
 
 @pytest.fixture(scope="session")
