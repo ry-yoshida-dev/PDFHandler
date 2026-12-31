@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pikepdf
 
-from ..errors import PDFFormatError, PDFPasswordError
+from ..editing import open_editable
 from ..metadata import DocumentMetadata
 from ..outline import OutlineEntry
 from .encryption_settings import EncryptionSettings
@@ -67,7 +67,7 @@ class PDFAssembler:
             raise ValueError("at least one selection is needed")
         with pikepdf.new() as target:
             for position, selection in enumerate(selections):
-                with _opened(selection) as source:
+                with open_editable(selection.source, selection.password) as source:
                     if position == 0:
                         self._write_metadata(target, source)
                     self._add_pages(target, source, selection)
@@ -130,19 +130,6 @@ class PDFAssembler:
         )
         for position in range(start, len(target.pages)):
             target.pages[position].rotate(selection.rotation.value, relative=True)
-
-
-def _opened(selection: PageSelection) -> pikepdf.Pdf:
-    source = selection.source
-    try:
-        return pikepdf.open(
-            io.BytesIO(source) if isinstance(source, bytes) else source,
-            password=selection.password or "",
-        )
-    except pikepdf.PasswordError as error:
-        raise PDFPasswordError("the password of the PDF file is missing or wrong") from error
-    except pikepdf.PdfError as error:
-        raise PDFFormatError(f"not a readable PDF file: {error}") from error
 
 
 def _write_outline(target: pikepdf.Pdf, entries: Sequence[OutlineEntry]) -> None:

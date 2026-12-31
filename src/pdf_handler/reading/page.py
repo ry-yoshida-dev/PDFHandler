@@ -7,6 +7,7 @@ from ..pdfium import PDFIUM, PdfiumPage, PdfiumPageObject
 from ..rendering import RenderingSettings
 from ..text import TextLine, TextLineBuilder, read_characters, with_columns_from_right
 from .embedded_image import EmbeddedImage
+from .frame import read_frame
 
 
 class PDFPage:
@@ -24,9 +25,7 @@ class PDFPage:
     def __init__(self, page: PdfiumPage, index: int) -> None:
         self._page: PdfiumPage = page
         self._index: int = index
-        self._frame: PageFrame = PageFrame(
-            *page.get_bbox(), PageRotation(page.get_rotation() % 360)
-        )
+        self._frame: PageFrame = read_frame(page)
 
     @property
     def index(self) -> int:

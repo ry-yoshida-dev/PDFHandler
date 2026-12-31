@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .page_size import PageSize
+from .point import Point
 from .rectangle import Rectangle
 from .rotation import PageRotation
 
@@ -84,3 +85,27 @@ class PageFrame:
                 return Rectangle(
                     self.top - top, self.right - right, self.top - bottom, self.right - left
                 )
+
+    def stored(self, point: Point) -> Point:
+        """
+        Get where a place on the page as it is shown lies in the coordinates of the file.
+
+        Parameters
+        ----------
+        point : Point
+            Place on the shown page, measured from its upper left corner.
+
+        Returns
+        -------
+        Point
+            The same place, measured as the file does.
+        """
+        match self.rotation:
+            case PageRotation.NONE:
+                return Point(self.left + point.x, self.top - point.y)
+            case PageRotation.CLOCKWISE:
+                return Point(self.left + point.y, self.bottom + point.x)
+            case PageRotation.HALF:
+                return Point(self.right - point.x, self.bottom + point.y)
+            case PageRotation.COUNTERCLOCKWISE:
+                return Point(self.right - point.y, self.top - point.x)
