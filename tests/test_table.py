@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from pdf_handler import PageRotation, PageSelection, PDFAssembler, PDFDocument, TableFinder
+from pdf_handler import PageRotation, PageSelection, PDFDocument, PDFMerger, TableFinder
 
 
 def test_tables_with_merged_cells(tables: bytes) -> None:
@@ -25,7 +25,7 @@ def test_tables_with_merged_cells(tables: bytes) -> None:
 
 
 def test_table_on_a_turned_page(tables: bytes) -> None:
-    turned = PDFAssembler().assemble([PageSelection(tables, None, PageRotation.HALF)])
+    turned = PDFMerger().merge([PageSelection(tables, None, PageRotation.HALF)])
     with PDFDocument(turned) as document:
         assert document.page(0).tables()[-1].cells[-1].text == "Name and unit"
 

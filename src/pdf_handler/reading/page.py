@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from PIL import Image
 
+from ..backends.pdfium import PDFIUM, PdfiumPage, PdfiumPageObject
 from ..geometry import PageFrame, PageRotation, PageSize
-from ..pdfium import PDFIUM, PdfiumPage, PdfiumPageObject
-from ..rendering import RenderingSettings
-from ..table import Table, TableFinder
-from ..text import TextLine, TextLineBuilder, read_characters, with_columns_from_right
 from .embedded_image import EmbeddedImage
 from .frame import read_frame
+from .rendering_settings import RenderingSettings
+from .table import Table, TableFinder
+from .text import TextLine, TextLineBuilder, read_characters, with_columns_from_right
 
 
 class PDFPage:

@@ -1,5 +1,10 @@
-from .assembly import EncryptionSettings, PageSelection, PDFAssembler
-from .creation import (
+from .errors import PDFFormatError, PDFPasswordError
+from .geometry import PageRotation, PageSize, Point, Quadrilateral, Rectangle
+from .information import DocumentMetadata, OutlineEntry
+from .reading import EmbeddedImage, PDFDocument, PDFPage, RenderingSettings
+from .reading.table import Table, TableCell, TableFinder
+from .reading.text import TextCharacter, TextLine, TextLineBuilder
+from .writing.creating import (
     Block,
     DocumentComposer,
     FontFile,
@@ -13,15 +18,8 @@ from .creation import (
     Typography,
     images_to_pdf,
 )
-from .errors import PDFFormatError, PDFPasswordError
-from .geometry import PageRotation, PageSize, Point, Quadrilateral, Rectangle
-from .metadata import DocumentMetadata
-from .outline import OutlineEntry
-from .reading import EmbeddedImage, PDFDocument, PDFPage
-from .rendering import RenderingSettings
-from .table import Table, TableCell, TableFinder
-from .text import TextCharacter, TextLine, TextLineBuilder
-from .text_layer import RecognizedLine, RecognizedPage, add_text_layer
+from .writing.merging import EncryptionSettings, PageSelection, PDFMerger
+from .writing.overlaying import RecognizedLine, RecognizedPage, add_text_layer
 
 __all__ = [
     "Block",
@@ -43,7 +41,7 @@ __all__ = [
     "EmbeddedImage",
     "EncryptionSettings",
     "OutlineEntry",
-    "PDFAssembler",
+    "PDFMerger",
     "PDFDocument",
     "PDFFormatError",
     "PDFPage",

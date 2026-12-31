@@ -10,7 +10,7 @@ from pdf_handler import (
     TextLine,
     TextLineBuilder,
 )
-from pdf_handler.text import with_columns_from_right
+from pdf_handler.reading.text import with_columns_from_right
 
 
 def _character(text: str, left: float, top: float) -> TextCharacter:

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from ..backends.pdfium import PdfiumPage
 from ..geometry import PageFrame, PageRotation
-from ..pdfium import PdfiumPage
 
 
 def read_frame(page: PdfiumPage) -> PageFrame:

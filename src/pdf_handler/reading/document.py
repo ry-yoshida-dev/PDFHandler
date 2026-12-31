@@ -5,9 +5,8 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
-from ..metadata import DocumentMetadata
-from ..outline import OutlineEntry
-from ..pdfium import PdfiumBookmark, open_document
+from ..backends.pdfium import PdfiumBookmark, open_document
+from ..information import DocumentMetadata, OutlineEntry
 from .page import PDFPage
 
 

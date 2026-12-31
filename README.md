@@ -2,7 +2,7 @@
 
 ## Overview
 
-Typed reading, rendering, assembly and creation of PDF files.
+Typed reading, rendering, merging and creation of PDF files.
 
 | Task | What it covers |
 |---|---|
@@ -10,7 +10,7 @@ Typed reading, rendering, assembly and creation of PDF files.
 | Draw | Pages as Pillow images in any resolution |
 | Make searchable | Invisible text over scanned pages, horizontal, vertical or tilted |
 | Create | Headings, paragraphs, images and tables over as many pages as needed, or one page for each image |
-| Assemble | Merging, splitting, extracting, reordering and rotating pages, metadata, outline, encryption |
+| Merge | Merging, splitting, extracting, reordering and rotating pages, metadata, outline, encryption |
 
 Positions are in points of 1/72 inch from the upper left corner of the page as it is shown, so
 cropped and rotated pages need no extra handling. Tables whose columns are only set apart by blank space are
@@ -45,10 +45,10 @@ with PDFDocument(Path("report.pdf")) as document:
 ```
 
 ```python
-from pdf_handler import EncryptionSettings, PageRotation, PageSelection, PDFAssembler
+from pdf_handler import EncryptionSettings, PageRotation, PageSelection, PDFMerger
 
-assembler = PDFAssembler(encryption=EncryptionSettings("owner password", "user password"))
-assembler.save(
+merger = PDFMerger(encryption=EncryptionSettings("owner password", "user password"))
+merger.save(
     [
         PageSelection(Path("report.pdf")),
         PageSelection(Path("appendix.pdf"), (2, 0), PageRotation.CLOCKWISE),

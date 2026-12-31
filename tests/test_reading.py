@@ -11,9 +11,9 @@ from pdf_handler import (
     PageRotation,
     PageSelection,
     PageSize,
-    PDFAssembler,
     PDFDocument,
     PDFFormatError,
+    PDFMerger,
     PDFPage,
     Rectangle,
     RenderingSettings,
@@ -96,7 +96,7 @@ def test_hyphen_at_the_end_of_a_line(hyphenated: bytes) -> None:
 
 
 def test_page_turned_upright(sideways: bytes) -> None:
-    turned = PDFAssembler().assemble([PageSelection(sideways, None, PageRotation.CLOCKWISE)])
+    turned = PDFMerger().merge([PageSelection(sideways, None, PageRotation.CLOCKWISE)])
     with PDFDocument(turned) as document:
         first, second = document.page(0).lines()
     assert (first.text, second.text) == ("First line", "Second line")
@@ -158,7 +158,7 @@ def test_positions_match_the_rendered_page(
             pdf.pages[2].cropbox = pikepdf.Array([40, 70, 380, 560])
         buffer = io.BytesIO()
         pdf.save(buffer)
-    rotated = PDFAssembler().assemble([PageSelection(buffer.getvalue(), (2,), rotation)])
+    rotated = PDFMerger().merge([PageSelection(buffer.getvalue(), (2,), rotation)])
     with PDFDocument(rotated) as document:
         page = document.page(0)
         assert page.rotation is rotation
@@ -173,7 +173,7 @@ def test_positions_match_the_rendered_page(
 
 
 def test_text_positions_follow_the_rotation(report: bytes) -> None:
-    rotated = PDFAssembler().assemble([PageSelection(report, (0,), PageRotation.CLOCKWISE)])
+    rotated = PDFMerger().merge([PageSelection(report, (0,), PageRotation.CLOCKWISE)])
     with PDFDocument(rotated) as document:
         lines = document.page(0).lines()
         ink = _ink(document.page(0))
