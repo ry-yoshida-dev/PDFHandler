@@ -4,6 +4,7 @@ import pytest
 
 from pdf_handler import (
     DocumentMetadata,
+    Point,
     Rectangle,
     RenderingSettings,
     TextCharacter,
@@ -61,3 +62,7 @@ def test_invalid_values() -> None:
         TextLine(())
     with pytest.raises(ValueError, match="at least one"):
         Rectangle.enclosing([])
+
+
+def test_distance_between_points() -> None:
+    assert Point(1.0, 2.0).distance(Point(4.0, -2.0)) == 5.0

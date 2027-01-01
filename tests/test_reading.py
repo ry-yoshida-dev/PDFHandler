@@ -204,3 +204,22 @@ def _ink(page: PDFPage) -> tuple[int, int, int, int]:
     area = ImageOps.invert(gray).getbbox()
     assert area is not None
     return area
+
+
+@pytest.mark.parametrize(
+    ("rotation", "expected"),
+    [
+        (PageRotation.NONE, (100, 300, 250, 400)),
+        (PageRotation.CLOCKWISE, (200, 100, 300, 250)),
+        (PageRotation.HALF, (150, 200, 300, 300)),
+        (PageRotation.COUNTERCLOCKWISE, (300, 150, 400, 300)),
+    ],
+)
+def test_places_on_turned_pages(
+    report: bytes, rotation: PageRotation, expected: tuple[float, float, float, float]
+) -> None:
+    # The image is 100 right of and 200 above the lower left corner, and 150 by 100 large.
+    turned = PDFMerger().merge([PageSelection(report, (2,), rotation)])
+    with PDFDocument(turned) as document:
+        area = document.page(0).images()[0].rectangle
+    assert (area.left, area.top, area.right, area.bottom) == pytest.approx(expected, abs=0.01)

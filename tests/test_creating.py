@@ -235,3 +235,71 @@ def test_print_colors_and_undefined_ones(tmp_path: Path) -> None:
             assert page.render().getpixel((10, 10)) == pytest.approx((255, 0, 0), abs=3)
     with pytest.raises(ValueError, match="range of colors"):
         ImageComposer(72.0).compose([Image.new("F", (20, 20))])
+
+
+@pytest.mark.parametrize(
+    ("paper", "width", "height"),
+    [
+        # ISO 216 A sizes, JIS B sizes and US letter of 8.5 by 11 inches, in millimeters.
+        (PaperSize.A3, 297.0, 420.0),
+        (PaperSize.A4, 210.0, 297.0),
+        (PaperSize.A5, 148.0, 210.0),
+        (PaperSize.B4, 257.0, 364.0),
+        (PaperSize.B5, 182.0, 257.0),
+        (PaperSize.LETTER, 215.9, 279.4),
+    ],
+)
+def test_pages_have_the_size_of_the_paper(paper: PaperSize, width: float, height: float) -> None:
+    layout = PageLayout(paper, margin=0.0)
+    with PDFDocument(DocumentComposer(FONT, layout).compose([Paragraph("a")])) as document:
+        size = document.page(0).size
+    assert size.width / 72.0 * 25.4 == pytest.approx(width, abs=0.01)
+    assert size.height / 72.0 * 25.4 == pytest.approx(height, abs=0.01)
+
+
+def test_images_cover_their_page_exactly() -> None:
+    image = Image.new("RGB", (60, 40), (0, 0, 255))
+    with PDFDocument(ImageComposer(72.0).compose([image])) as document:
+        area = document.page(0).images()[0].rectangle
+    assert (area.left, area.top, area.right, area.bottom) == pytest.approx((0, 0, 60, 40))
+
+
+def test_page_break_after_a_heading() -> None:
+    blocks: list[Block] = [Heading("Title"), PageBreak(), Paragraph("text")]
+    with PDFDocument(DocumentComposer(FONT).compose(blocks)) as document:
+        assert [page.text() for page in document] == ["Title", "text"]
+
+
+def test_headings_grow_toward_the_first_level() -> None:
+    typography = Typography(font_size=10.0, heading_growth=1.5)
+    blocks: list[Block] = [Heading(f"Level {level}", level) for level in range(1, 5)]
+    content = DocumentComposer(FONT, typography=typography).compose([*blocks, Paragraph("text")])
+    with PDFDocument(content) as document:
+        sizes = [line.characters[0].font_size for line in document.page(0).lines()]
+    assert sizes == pytest.approx([22.5, 15.0, 10.0, 10.0, 10.0])
+
+
+@pytest.mark.parametrize("mode", ["La", "PA", "RGBa"])
+def test_rare_transparent_modes_are_white_where_clear(mode: str) -> None:
+    source = "LA" if mode == "La" else "RGBA"
+    clear = Image.new(source, (20, 20), 0)
+    clear.paste(Image.new(source, (10, 20), "black"), (0, 0))
+    image = clear.convert("PA") if mode == "PA" else clear.convert(mode)
+    with PDFDocument(ImageComposer(72.0).compose([image])) as document:
+        page = document.page(0).render()
+    scale = page.width // 20
+    assert page.getpixel((5 * scale, 10 * scale)) == (0, 0, 0)
+    assert page.getpixel((15 * scale, 10 * scale)) == (255, 255, 255)
+
+
+def test_values_below_their_lowest() -> None:
+    for rows in ((), ((),)):
+        with pytest.raises(ValueError, match="at least one row"):
+            TextTable(rows)
+    with pytest.raises(ValueError, match="index"):
+        FontFile(Path("font.ttc"), -1)
+    for name in ("line_spacing", "heading_growth"):
+        with pytest.raises(ValueError, match=name):
+            Typography(**{name: 0.99})
+    with pytest.raises(ValueError, match="page_index"):
+        OutlineEntry("a", -1)
