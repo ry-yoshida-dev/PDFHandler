@@ -92,6 +92,8 @@ def test_encryption(report: bytes) -> None:
         assert not pdf.allow.print_highres
         assert not pdf.allow.print_lowres
         assert pdf.allow.extract
+        assert pdf.allow.modify_other
+        assert pdf.allow.modify_annotation
     for wrong in (None, "wrong"):
         with pytest.raises(PDFPasswordError):
             PDFDocument(content, wrong)
@@ -118,8 +120,11 @@ def test_save_over_a_source(report_path: Path) -> None:
 def test_failures_leave_the_file_alone(report: bytes, tmp_path: Path) -> None:
     path = tmp_path / "out.pdf"
     path.write_bytes(b"before")
+    one_page = PDFMerger().merge([PageSelection(report, (0,))])
     with pytest.raises(IndexError):
         PDFMerger().save([PageSelection(report, (3,))], path)
+    with pytest.raises(IndexError, match=r"must lie in \[0, 1\), got 1"):
+        PDFMerger().save([PageSelection(one_page, (1,))], path)
     with pytest.raises(IndexError, match="leads to page 3"):
         PDFMerger(outline=(OutlineEntry("x", 3),)).save([PageSelection(report)], path)
     with pytest.raises(PDFFormatError):
